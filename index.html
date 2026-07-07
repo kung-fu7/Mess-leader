@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mess Ledger</title>
+<meta name="theme-color" content="#B23A32">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F1E4;
+    --card:#FFFDF8;
+    --ink:#2A2620;
+    --ink-soft:#8a7f6d;
+    --margin-red:#B23A32;
+    --margin-red-soft:#c96058;
+    --olive:#5F6F45;
+    --olive-bg:#eef0e4;
+    --amber:#C98A2C;
+    --amber-bg:#fbf0dd;
+    --line:#e4d9bf;
+    --shadow: 0 1px 2px rgba(42,38,32,0.06), 0 4px 16px rgba(42,38,32,0.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .app{position:relative; max-width:640px; margin:0 auto; padding-left:26px;}
+  .margin-rule{
+    position:absolute; top:0; bottom:0; left:14px; width:2px;
+    background:linear-gradient(var(--margin-red), var(--margin-red-soft));
+    opacity:0.55;
+  }
+  .margin-rule::before{
+    content:''; position:absolute; top:0; bottom:0; left:6px; width:1px; background:var(--margin-red); opacity:0.35;
+  }
+  .content{padding:28px 18px 120px 18px;}
+
+  header{margin-bottom:20px;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--margin-red); margin:0 0 4px 0;
+  }
+  h1{
+    font-family:'Fraunces',serif; font-weight:700; font-size:34px; margin:0 0 6px 0; line-height:1.05;
+  }
+  .subtitle{color:var(--ink-soft); font-size:14px; margin:0;}
+
+  .stats-row{
+    display:flex; gap:14px; margin-top:14px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--ink-soft);
+  }
+  .stats-row b{color:var(--ink); font-weight:600;}
+
+  section{margin-bottom:22px;}
+  .section-label{
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--ink-soft); margin:0 0 10px 0;
+  }
+
+  .roommates-row{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  .chip{
+    display:flex; align-items:center; gap:6px;
+    background:var(--card); border:1px solid var(--line); border-radius:20px;
+    padding:6px 12px 6px 6px; font-size:13px; font-weight:500; box-shadow:var(--shadow);
+  }
+  .chip .avatar{
+    width:22px; height:22px; border-radius:50%; background:var(--olive); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; font-family:'JetBrains Mono',monospace;
+    flex-shrink:0;
+  }
+  .chip button{
+    background:none; border:none; color:var(--ink-soft); cursor:pointer; font-size:14px; padding:0 2px; line-height:1;
+  }
+  .chip button:hover{color:var(--margin-red);}
+  .add-roommate{
+    display:flex; align-items:center; gap:6px; background:transparent; border:1px dashed var(--ink-soft);
+    border-radius:20px; padding:6px 12px; font-size:13px; color:var(--ink-soft); cursor:pointer;
+  }
+  .add-roommate:hover{border-color:var(--margin-red); color:var(--margin-red);}
+  .add-roommate-input{display:none; gap:6px; align-items:center;}
+  .add-roommate-input.active{display:flex;}
+  .add-roommate-input input{
+    border:1px solid var(--line); border-radius:14px; padding:6px 10px; font-size:13px; font-family:inherit;
+    width:110px; background:var(--card);
+  }
+  .add-roommate-input input:focus{outline:2px solid var(--margin-red-soft); outline-offset:1px;}
+  .add-roommate-input button{
+    background:var(--olive); color:#fff; border:none; border-radius:14px; padding:6px 12px; font-size:13px; cursor:pointer;
+  }
+
+  .balance-card{
+    background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; box-shadow:var(--shadow);
+  }
+  .balance-row{
+    display:flex; justify-content:space-between; align-items:center; padding:7px 0;
+    border-bottom:1px dashed var(--line); font-size:14px;
+  }
+  .balance-row:last-child{border-bottom:none;}
+  .balance-row .name{font-weight:500;}
+  .balance-row .amt{font-family:'JetBrains Mono',monospace; font-weight:600;}
+  .amt.pos{color:var(--olive);}
+  .amt.neg{color:var(--margin-red);}
+  .settle-list{margin-top:10px; padding-top:10px; border-top:1px solid var(--line);}
+  .settle-item{
+    font-size:13px; padding:5px 0; color:var(--ink-soft); display:flex; align-items:center; gap:6px;
+  }
+  .settle-item b{color:var(--ink); font-weight:600;}
+  .settle-item .arrow{color:var(--margin-red);}
+  .all-settled{color:var(--olive); font-size:13px; font-weight:500; display:flex; align-items:center; gap:6px;}
+
+  .date-group-label{
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--ink-soft); margin:18px 0 8px 0;
+  }
+  .entry{
+    background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+    display:flex; gap:12px; align-items:flex-start; margin-bottom:8px; box-shadow:var(--shadow); cursor:pointer;
+  }
+  .entry-icon{
+    width:38px; height:38px; border-radius:10px; background:var(--olive-bg);
+    display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;
+  }
+  .entry-main{flex:1; min-width:0;}
+  .entry-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .entry-cat{font-weight:600; font-size:14.5px;}
+  .entry-amt{font-family:'JetBrains Mono',monospace; font-weight:600; font-size:15px; white-space:nowrap;}
+  .entry-meta{font-size:12.5px; color:var(--ink-soft); margin-top:3px;}
+  .entry-note{font-size:12.5px; color:var(--ink-soft); margin-top:2px; font-style:italic;}
+  .entry-thumb{
+    width:38px; height:38px; border-radius:8px; object-fit:cover; flex-shrink:0; border:1px solid var(--line); cursor:zoom-in;
+  }
+  .entry-actions{display:flex; gap:4px; margin-left:4px;}
+  .entry-actions button{
+    background:none; border:none; cursor:pointer; color:var(--ink-soft); font-size:15px; padding:4px;
+  }
+  .entry-actions button:hover{color:var(--margin-red);}
+
+  .empty-state{
+    text-align:center; padding:40px 20px; color:var(--ink-soft); border:1px dashed var(--line); border-radius:14px;
+  }
+  .empty-state .big{font-family:'Fraunces',serif; font-size:20px; color:var(--ink); margin-bottom:6px;}
+
+  .fab{
+    position:fixed; bottom:26px; right:calc(50% - 320px + 24px); max-width:640px;
+    width:56px; height:56px; border-radius:50%; background:var(--margin-red); color:#fff; border:none;
+    font-size:28px; box-shadow:0 6px 20px rgba(178,58,50,0.4); cursor:pointer; z-index:20;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+  }
+  .fab:hover{background:var(--margin-red-soft);}
+  @media (max-width:680px){ .fab{right:24px;} }
+
+  .sheet-overlay{
+    position:fixed; inset:0; background:rgba(42,38,32,0.4); display:none; align-items:flex-end; justify-content:center; z-index:30;
+  }
+  .sheet-overlay.active{display:flex;}
+  .sheet{
+    background:var(--paper); width:100%; max-width:640px; max-height:88vh; overflow-y:auto;
+    border-radius:20px 20px 0 0; padding:22px 20px 26px 20px; box-shadow:0 -8px 30px rgba(0,0,0,0.2);
+  }
+  .sheet h2{font-family:'Fraunces',serif; font-size:22px; margin:0 0 4px 0;}
+  .shared-banner{
+    background:var(--olive-bg); color:var(--olive); font-size:12.5px; padding:8px 12px; border-radius:8px; margin-bottom:14px;
+  }
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); margin-bottom:6px;}
+  .field input[type=text], .field input[type=number], .field select, .field textarea{
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card);
+    font-family:inherit; font-size:14px; color:var(--ink);
+  }
+  .field textarea{resize:vertical; min-height:44px;}
+  .field input:focus, .field select:focus, .field textarea:focus{outline:2px solid var(--margin-red-soft); outline-offset:1px;}
+  .cat-grid{display:flex; flex-wrap:wrap; gap:8px;}
+  .cat-btn{
+    padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); cursor:pointer;
+    font-size:13px; display:flex; align-items:center; gap:6px;
+  }
+  .cat-btn.selected{border-color:var(--margin-red); background:var(--amber-bg); font-weight:600;}
+  .split-grid{display:flex; flex-wrap:wrap; gap:8px;}
+  .split-chip{
+    padding:6px 12px; border-radius:16px; border:1px solid var(--line); background:var(--card); cursor:pointer; font-size:13px;
+  }
+  .split-chip.selected{background:var(--olive); color:#fff; border-color:var(--olive);}
+  .photo-field{display:flex; align-items:center; gap:12px;}
+  .photo-preview{width:56px; height:56px; border-radius:10px; object-fit:cover; border:1px solid var(--line);}
+  .photo-upload-btn{
+    padding:9px 14px; border:1px dashed var(--ink-soft); border-radius:10px; background:transparent; cursor:pointer; font-size:13px; color:var(--ink-soft);
+  }
+  .sheet-actions{display:flex; gap:10px; margin-top:18px;}
+  .btn-primary{
+    flex:1; background:var(--margin-red); color:#fff; border:none; border-radius:10px; padding:12px; font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .btn-secondary{
+    background:transparent; border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:14px; cursor:pointer; color:var(--ink-soft);
+  }
+  .btn-danger-text{background:none; border:none; color:var(--margin-red); font-size:13px; cursor:pointer; text-decoration:underline; margin-top:4px;}
+
+  .lightbox{
+    position:fixed; inset:0; background:rgba(20,18,14,0.88); display:none; align-items:center; justify-content:center; z-index:40; padding:24px;
+  }
+  .lightbox.active{display:flex;}
+  .lightbox img{max-width:100%; max-height:100%; border-radius:8px;}
+  .lightbox-close{position:absolute; top:20px; right:20px; background:none; border:none; color:#fff; font-size:28px; cursor:pointer;}
+
+  .footer-note{
+    text-align:center; font-size:11.5px; color:var(--ink-soft); margin-top:26px; line-height:1.6;
+  }
+  .footer-note button{background:none; border:none; color:var(--margin-red); text-decoration:underline; cursor:pointer; font-size:11.5px; padding:0;}
+
+  .loading-state{padding:60px 20px; text-align:center; color:var(--ink-soft); font-family:'JetBrains Mono',monospace; font-size:13px;}
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--paper);
+    padding:10px 18px; border-radius:20px; font-size:13px; z-index:50; opacity:0; transition:opacity .25s; pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="margin-rule"></div>
+  <div class="content" id="content">
+    <div class="loading-state">Opening the ledger…</div>
+  </div>
+  <button class="fab" id="fabAdd" title="Add payment">+</button>
+</div>
+
+<div class="sheet-overlay" id="sheetOverlay">
+  <div class="sheet" id="sheetInner"></div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" id="lightboxClose">&times;</button>
+  <img id="lightboxImg" src="" alt="Receipt">
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./storage.js"></script>
+<script>
+const CATEGORIES = [
+  {key:'room', label:'Room', emoji:'🏠'},
+  {key:'mess', label:'Mess', emoji:'🍽️'},
+  {key:'grocery', label:'Grocery', emoji:'🛒'},
+  {key:'vegetable', label:'Vegetables', emoji:'🥕'},
+  {key:'other', label:'Other', emoji:'🧾'}
+];
+const CURRENCY = '₹';
+
+let state = { roommates: [], entries: [], loaded: false };
+let editingId = null;
+let selectedCategory = 'grocery';
+let selectedPaidBy = null;
+let selectedSplit = new Set();
+let pendingThumb = null, pendingFull = null, pendingPhotoChanged = false;
+let sheetWasFromShare = false;
+
+function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'id-'+Date.now()+'-'+Math.random().toString(16).slice(2)); }
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+
+async function loadData(){
+  try{ state.roommates = await Storage.getRoommates(); }catch(e){ state.roommates = []; }
+  try{ state.entries = await Storage.getEntries(); }catch(e){ state.entries = []; }
+  state.loaded = true;
+  render();
+  await checkPendingShare();
+}
+
+async function saveRoommates(){
+  try{ await Storage.saveRoommates(state.roommates); }
+  catch(e){ showToast('Could not save roommates'); }
+}
+async function saveEntries(){
+  try{ await Storage.saveEntries(state.entries); }
+  catch(e){ showToast('Could not save entry'); }
+}
+async function saveReceipt(id, dataUrl){
+  try{ await Storage.saveReceipt(id, dataUrl); }
+  catch(e){ showToast('Could not save receipt image'); }
+}
+async function getReceipt(id){
+  try{ return await Storage.getReceipt(id); }
+  catch(e){ return null; }
+}
+async function deleteReceiptFile(id){
+  try{ await Storage.deleteReceipt(id); }catch(e){}
+}
+
+/* ---- Handle an image shared in from another app (e.g. a UPI payment app's Share button) ---- */
+async function checkPendingShare(){
+  const params = new URLSearchParams(location.search);
+  const openAdd = params.get('openAdd');
+  history.replaceState(null, '', location.pathname);
+  if(!openAdd) return;
+
+  try{
+    const pending = await Storage.getPendingShare();
+    if(pending && pending.file){
+      const dataUrl = await blobToDataURL(pending.file);
+      const img = await loadImage(dataUrl);
+      const thumb = resizeImage(img, 220, 0.55);
+      const full = resizeImage(img, 1000, 0.75);
+      await Storage.clearPendingShare();
+      openSheet(null, {thumb, full});
+      sheetWasFromShare = true;
+      showToast('Receipt received — fill in the details');
+      return;
+    }
+  }catch(e){ /* nothing pending, ignore */ }
+}
+
+function blobToDataURL(blob){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+function loadImage(src){
+  return new Promise((resolve, reject)=>{
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+function computeBalances(){
+  const balance = {};
+  state.roommates.forEach(r=>balance[r]=0);
+  state.entries.forEach(en=>{
+    const n = en.splitAmong.length || 1;
+    const share = en.amount / n;
+    if(balance[en.paidBy] === undefined) balance[en.paidBy] = 0;
+    balance[en.paidBy] += en.amount;
+    en.splitAmong.forEach(p=>{
+      if(balance[p] === undefined) balance[p] = 0;
+      balance[p] -= share;
+    });
+  });
+  return balance;
+}
+
+function suggestSettlements(balance){
+  let creditors = [], debtors = [];
+  Object.entries(balance).forEach(([name, amt])=>{
+    if(amt > 0.5) creditors.push({name, amt});
+    else if(amt < -0.5) debtors.push({name, amt:-amt});
+  });
+  creditors.sort((a,b)=>b.amt-a.amt);
+  debtors.sort((a,b)=>b.amt-a.amt);
+  let res = [], i=0, j=0;
+  while(i < debtors.length && j < creditors.length){
+    const pay = Math.min(debtors[i].amt, creditors[j].amt);
+    res.push({from: debtors[i].name, to: creditors[j].name, amt: pay});
+    debtors[i].amt -= pay; creditors[j].amt -= pay;
+    if(debtors[i].amt < 0.5) i++;
+    if(creditors[j].amt < 0.5) j++;
+  }
+  return res;
+}
+
+function initials(name){
+  return name.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+}
+function fmt(n){ return CURRENCY + n.toFixed(0); }
+
+function groupByDate(entries){
+  const groups = {};
+  entries.slice().sort((a,b)=> b.date.localeCompare(a.date) || b.createdAt - a.createdAt).forEach(en=>{
+    if(!groups[en.date]) groups[en.date] = [];
+    groups[en.date].push(en);
+  });
+  return groups;
+}
+
+function dateLabel(dateStr){
+  const d = new Date(dateStr+'T00:00:00');
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diffDays = Math.round((today - d) / 86400000);
+  if(diffDays===0) return 'Today';
+  if(diffDays===1) return 'Yesterday';
+  return d.toLocaleDateString(undefined, {month:'short', day:'numeric', year: d.getFullYear()!==today.getFullYear() ? 'numeric' : undefined});
+}
+
+function render(){
+  const el = document.getElementById('content');
+  if(!state.loaded){ el.innerHTML = '<div class="loading-state">Opening the ledger…</div>'; return; }
+
+  const balance = computeBalances();
+  const settlements = suggestSettlements(balance);
+  const total = state.entries.reduce((s,e)=>s+e.amount,0);
+
+  let html = '';
+  html += `<header>
+    <p class="eyebrow">Shared Household</p>
+    <h1>Mess Ledger</h1>
+    <p class="subtitle">Room, mess, groceries &amp; veggies — logged and split fair.</p>
+    <div class="stats-row"><span><b>${fmt(total)}</b> logged</span><span><b>${state.entries.length}</b> entries</span><span><b>${state.roommates.length}</b> roommates</span></div>
+  </header>`;
+
+  html += `<section>
+    <p class="section-label">Roommates</p>
+    <div class="roommates-row" id="roommatesRow">`;
+  state.roommates.forEach(name=>{
+    html += `<div class="chip"><span class="avatar">${initials(name)}</span>${escapeHtml(name)}<button data-remove-roommate="${escapeAttr(name)}" title="Remove">&times;</button></div>`;
+  });
+  html += `<button class="add-roommate" id="addRoommateToggle">+ Add roommate</button>
+    <div class="add-roommate-input" id="addRoommateInput">
+      <input type="text" id="newRoommateName" placeholder="Name" maxlength="20">
+      <button id="confirmAddRoommate">Add</button>
+    </div>
+    </div>
+  </section>`;
+
+  html += `<section>
+    <p class="section-label">Balances</p>
+    <div class="balance-card">`;
+  if(state.roommates.length===0){
+    html += `<p style="color:var(--ink-soft); font-size:13px; margin:0;">Add roommates to start splitting.</p>`;
+  } else {
+    state.roommates.forEach(name=>{
+      const amt = balance[name]||0;
+      const cls = amt>=0 ? 'pos' : 'neg';
+      const label = amt>=0.5 ? 'is owed' : (amt<=-0.5 ? 'owes' : 'settled up');
+      html += `<div class="balance-row"><span class="name">${escapeHtml(name)}</span><span>${label==='settled up' ? '<span style="color:var(--ink-soft); font-size:13px;">settled up</span>' : `<span class="amt ${cls}">${fmt(Math.abs(amt))}</span> <span style="color:var(--ink-soft); font-size:12px;">${label}</span>`}</span></div>`;
+    });
+    if(settlements.length){
+      html += `<div class="settle-list">`;
+      settlements.forEach(s=>{
+        html += `<div class="settle-item"><b>${escapeHtml(s.from)}</b> <span class="arrow">→</span> pays <b>${escapeHtml(s.to)}</b> <span style="margin-left:auto; font-family:'JetBrains Mono',monospace; color:var(--ink);">${fmt(s.amt)}</span></div>`;
+      });
+      html += `</div>`;
+    } else if(state.entries.length>0) {
+      html += `<div class="settle-list"><div class="all-settled">✓ Everyone's settled up</div></div>`;
+    }
+  }
+  html += `</div></section>`;
+
+  html += `<section><p class="section-label">Entries</p>`;
+  if(state.entries.length===0){
+    html += `<div class="empty-state"><div class="big">The ledger is empty</div>Tap the + button to log your first payment, or share a receipt straight from your payment app.</div>`;
+  } else {
+    const groups = groupByDate(state.entries);
+    Object.keys(groups).sort((a,b)=>b.localeCompare(a)).forEach(dateStr=>{
+      html += `<p class="date-group-label">${dateLabel(dateStr)}</p>`;
+      groups[dateStr].forEach(en=>{
+        const cat = CATEGORIES.find(c=>c.key===en.category) || CATEGORIES[4];
+        html += `<div class="entry" data-entry-id="${en.id}">
+          <div class="entry-icon">${cat.emoji}</div>
+          <div class="entry-main">
+            <div class="entry-top"><span class="entry-cat">${cat.label}</span><span class="entry-amt">${fmt(en.amount)}</span></div>
+            <div class="entry-meta">Paid by ${escapeHtml(en.paidBy)} · split ${en.splitAmong.length} way${en.splitAmong.length===1?'':'s'}</div>
+            ${en.note ? `<div class="entry-note">${escapeHtml(en.note)}</div>` : ''}
+          </div>
+          ${en.thumb ? `<img class="entry-thumb" src="${en.thumb}" data-view-receipt="${en.id}" alt="Receipt">` : ''}
+          <div class="entry-actions">
+            <button data-edit-entry="${en.id}" title="Edit">✎</button>
+            <button data-delete-entry="${en.id}" title="Delete">🗑</button>
+          </div>
+        </div>`;
+      });
+    });
+  }
+  html += `</section>`;
+
+  html += `<div class="footer-note">Installed as an app, this data lives on your device (IndexedDB) — it's here even offline.<br><button id="resetAllBtn">Clear all data</button></div>`;
+
+  el.innerHTML = html;
+  attachContentListeners();
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeAttr(s){ return escapeHtml(s); }
+
+function attachContentListeners(){
+  document.getElementById('addRoommateToggle').onclick = ()=>{
+    document.getElementById('addRoommateInput').classList.add('active');
+    document.getElementById('addRoommateToggle').style.display='none';
+    document.getElementById('newRoommateName').focus();
+  };
+  document.getElementById('confirmAddRoommate').onclick = addRoommate;
+  document.getElementById('newRoommateName').addEventListener('keydown', e=>{ if(e.key==='Enter') addRoommate(); });
+
+  document.querySelectorAll('[data-remove-roommate]').forEach(btn=>{
+    btn.onclick = ()=> removeRoommate(btn.getAttribute('data-remove-roommate'));
+  });
+  document.querySelectorAll('[data-edit-entry]').forEach(btn=>{
+    btn.onclick = (e)=>{ e.stopPropagation(); openSheet(btn.getAttribute('data-edit-entry')); };
+  });
+  document.querySelectorAll('[data-delete-entry]').forEach(btn=>{
+    btn.onclick = (e)=>{ e.stopPropagation(); deleteEntry(btn.getAttribute('data-delete-entry')); };
+  });
+  document.querySelectorAll('[data-view-receipt]').forEach(img=>{
+    img.onclick = (e)=>{ e.stopPropagation(); viewReceipt(img.getAttribute('data-view-receipt')); };
+  });
+  document.querySelectorAll('.entry').forEach(row=>{
+    row.onclick = ()=> openSheet(row.getAttribute('data-entry-id'));
+  });
+  document.getElementById('resetAllBtn').onclick = resetAll;
+}
+
+async function addRoommate(){
+  const input = document.getElementById('newRoommateName');
+  const name = input.value.trim();
+  if(!name) return;
+  if(state.roommates.includes(name)){ showToast('Already added'); return; }
+  state.roommates.push(name);
+  await saveRoommates();
+  render();
+}
+
+async function removeRoommate(name){
+  if(!confirm(`Remove ${name} from roommates? Their past entries stay in the ledger.`)) return;
+  state.roommates = state.roommates.filter(r=>r!==name);
+  await saveRoommates();
+  render();
+}
+
+async function deleteEntry(id){
+  if(!confirm('Delete this entry?')) return;
+  state.entries = state.entries.filter(e=>e.id!==id);
+  await saveEntries();
+  await deleteReceiptFile(id);
+  render();
+}
+
+async function viewReceipt(id){
+  const entry = state.entries.find(e=>e.id===id);
+  const box = document.getElementById('lightbox');
+  const img = document.getElementById('lightboxImg');
+  img.src = entry && entry.thumb ? entry.thumb : '';
+  box.classList.add('active');
+  const full = await getReceipt(id);
+  if(full) img.src = full;
+}
+document.getElementById('lightboxClose').onclick = ()=> document.getElementById('lightbox').classList.remove('active');
+document.getElementById('lightbox').addEventListener('click', e=>{ if(e.target.id==='lightbox') e.currentTarget.classList.remove('active'); });
+
+async function resetAll(){
+  if(!confirm('This clears every roommate and entry from this ledger. Continue?')) return;
+  for(const en of state.entries){ await deleteReceiptFile(en.id); }
+  state.roommates = []; state.entries = [];
+  await saveRoommates(); await saveEntries();
+  render();
+}
+
+/* ---------- Add / Edit Sheet ---------- */
+
+function openSheet(entryId, prefill){
+  editingId = entryId || null;
+  const entry = editingId ? state.entries.find(e=>e.id===editingId) : null;
+  selectedCategory = entry ? entry.category : 'grocery';
+  selectedPaidBy = entry ? entry.paidBy : (state.roommates[0] || null);
+  selectedSplit = new Set(entry ? entry.splitAmong : state.roommates.slice());
+
+  if(entry){
+    pendingThumb = entry.thumb; pendingFull = null; pendingPhotoChanged = false;
+  } else if(prefill){
+    pendingThumb = prefill.thumb; pendingFull = prefill.full; pendingPhotoChanged = true;
+  } else {
+    pendingThumb = null; pendingFull = null; pendingPhotoChanged = false;
+  }
+
+  if(state.roommates.length === 0){
+    showToast('Add at least one roommate first');
+    return;
+  }
+
+  const inner = document.getElementById('sheetInner');
+  inner.innerHTML = `
+    <h2>${editingId ? 'Edit payment' : 'Add payment'}</h2>
+    ${(!editingId && prefill) ? `<div class="shared-banner">📎 Receipt attached from share — just fill in the rest</div>` : ''}
+    <div class="field">
+      <label>Category</label>
+      <div class="cat-grid" id="catGrid">
+        ${CATEGORIES.map(c=>`<button type="button" class="cat-btn ${c.key===selectedCategory?'selected':''}" data-cat="${c.key}">${c.emoji} ${c.label}</button>`).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label>Amount (${CURRENCY})</label>
+      <input type="number" id="fAmount" min="0" step="0.01" placeholder="0" value="${entry ? entry.amount : ''}">
+    </div>
+    <div class="field">
+      <label>Date</label>
+      <input type="text" id="fDate" value="${entry ? entry.date : todayStr()}" placeholder="YYYY-MM-DD">
+    </div>
+    <div class="field">
+      <label>Paid by</label>
+      <select id="fPaidBy">
+        ${state.roommates.map(r=>`<option value="${escapeAttr(r)}" ${r===selectedPaidBy?'selected':''}>${escapeHtml(r)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field">
+      <label>Split among</label>
+      <div class="split-grid" id="splitGrid">
+        ${state.roommates.map(r=>`<button type="button" class="split-chip ${selectedSplit.has(r)?'selected':''}" data-split="${escapeAttr(r)}">${escapeHtml(r)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label>Note (optional)</label>
+      <textarea id="fNote" placeholder="e.g. weekly vegetables from the market">${entry && entry.note ? escapeHtml(entry.note) : ''}</textarea>
+    </div>
+    <div class="field">
+      <label>Receipt photo</label>
+      <div class="photo-field">
+        ${pendingThumb ? `<img class="photo-preview" id="photoPreview" src="${pendingThumb}">` : `<div class="photo-preview" id="photoPreview" style="display:flex;align-items:center;justify-content:center;color:var(--ink-soft);font-size:11px;background:var(--olive-bg);">none</div>`}
+        <button type="button" class="photo-upload-btn" id="photoUploadBtn">${pendingThumb ? 'Replace photo' : 'Upload receipt'}</button>
+        <input type="file" accept="image/*" id="photoInput" style="display:none;">
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-secondary" id="sheetCancel">Cancel</button>
+      <button class="btn-primary" id="sheetSave">${editingId ? 'Save changes' : 'Add entry'}</button>
+    </div>
+    ${editingId ? `<div style="text-align:center;"><button class="btn-danger-text" id="sheetDelete">Delete this entry</button></div>` : ''}
+  `;
+
+  document.getElementById('catGrid').querySelectorAll('.cat-btn').forEach(btn=>{
+    btn.onclick = ()=>{ selectedCategory = btn.getAttribute('data-cat');
+      inner.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+    };
+  });
+  document.getElementById('splitGrid').querySelectorAll('.split-chip').forEach(btn=>{
+    btn.onclick = ()=>{
+      const name = btn.getAttribute('data-split');
+      if(selectedSplit.has(name)){ selectedSplit.delete(name); btn.classList.remove('selected'); }
+      else { selectedSplit.add(name); btn.classList.add('selected'); }
+    };
+  });
+  document.getElementById('photoUploadBtn').onclick = ()=> document.getElementById('photoInput').click();
+  document.getElementById('photoInput').addEventListener('change', handlePhotoChange);
+  document.getElementById('sheetCancel').onclick = closeSheet;
+  document.getElementById('sheetSave').onclick = saveEntryFromSheet;
+  if(editingId){ document.getElementById('sheetDelete').onclick = ()=>{ closeSheet(); deleteEntry(editingId); }; }
+
+  document.getElementById('sheetOverlay').classList.add('active');
+}
+
+function closeSheet(){
+  document.getElementById('sheetOverlay').classList.remove('active');
+  editingId = null;
+  sheetWasFromShare = false;
+}
+
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function handlePhotoChange(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const img = new Image();
+    img.onload = function(){
+      pendingThumb = resizeImage(img, 220, 0.55);
+      pendingFull = resizeImage(img, 1000, 0.75);
+      pendingPhotoChanged = true;
+      const preview = document.getElementById('photoPreview');
+      const newImg = document.createElement('img');
+      newImg.className = 'photo-preview'; newImg.id = 'photoPreview'; newImg.src = pendingThumb;
+      preview.replaceWith(newImg);
+      document.getElementById('photoUploadBtn').textContent = 'Replace photo';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function resizeImage(img, maxWidth, quality){
+  const scale = Math.min(1, maxWidth / img.width);
+  const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
+async function saveEntryFromSheet(){
+  const amount = parseFloat(document.getElementById('fAmount').value);
+  const date = document.getElementById('fDate').value.trim() || todayStr();
+  const paidBy = document.getElementById('fPaidBy').value;
+  const note = document.getElementById('fNote').value.trim();
+  const splitAmong = Array.from(selectedSplit);
+
+  if(!amount || amount <= 0){ showToast('Enter an amount'); return; }
+  if(splitAmong.length === 0){ showToast('Pick who this is split among'); return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ showToast('Date format: YYYY-MM-DD'); return; }
+
+  if(editingId){
+    const entry = state.entries.find(e=>e.id===editingId);
+    entry.category = selectedCategory; entry.amount = amount; entry.date = date;
+    entry.paidBy = paidBy; entry.splitAmong = splitAmong; entry.note = note;
+    if(pendingPhotoChanged){ entry.thumb = pendingThumb; await saveReceipt(editingId, pendingFull); }
+    await saveEntries();
+    showToast('Entry updated');
+  } else {
+    const id = uid();
+    const entry = {
+      id, category: selectedCategory, amount, date, paidBy, splitAmong, note,
+      thumb: pendingPhotoChanged ? pendingThumb : null, createdAt: Date.now()
+    };
+    state.entries.push(entry);
+    await saveEntries();
+    if(pendingPhotoChanged){ await saveReceipt(id, pendingFull); }
+    showToast('Entry added');
+  }
+  closeSheet();
+  render();
+}
+
+document.getElementById('fabAdd').onclick = ()=> openSheet(null);
+document.getElementById('sheetOverlay').addEventListener('click', e=>{
+  if(e.target.id==='sheetOverlay') closeSheet();
+});
+
+loadData();
+</script>
+</body>
+</html>
